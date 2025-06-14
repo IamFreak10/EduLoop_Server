@@ -97,6 +97,25 @@ async function run() {
       const result = await assignmentCollection.find().toArray();
       res.send(result);
     });
+    app.get('/assignments/:id', async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await assignmentCollection.findOne(query);
+      res.send(result);
+    });
+    app.patch('/assignments/:id', async (req, res) => {
+      const id = req.params.id;
+      const assignment = req.body;
+      
+      const query = { _id: new ObjectId(id) };
+      const updateDoc = {
+        $set: {
+         ...assignment
+        },
+      };
+      const result = await assignmentCollection.updateOne(query, updateDoc);
+      res.send(result);
+    });
    
     // Send a ping to confirm a successful connection
     await client.db('admin').command({ ping: 1 });
