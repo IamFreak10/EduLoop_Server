@@ -17,7 +17,7 @@ const port = process.env.PORT || 3000;
 
 app.use(
   cors({
-    origin: ['http://localhost:5174'],
+    origin: ['http://localhost:5173'],
     credentials: true,
   })
 );
@@ -128,13 +128,49 @@ async function run() {
       const result = await submissionCollection.insertOne(submission);
       res.send(result);
     })
-    app.get('/submissions',verifyFirebaseToken, async (req, res) => {
+    app.get('/submissions/:id', async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await submissionCollection.findOne(query);
+      res.send(result);
+    })
+    app.get('/submissions', async (req, res) => {
       const {status}=req.query;
       const query=status?{status}:{};
      
       const result = await submissionCollection.find(query).toArray();
+      for(const submission of result){
+        const assignmentID=submission.assignmentID;
+       const assignmentQuery={_id:new ObjectId(assignmentID)};
+       const assignment=await assignmentCollection.findOne(assignmentQuery);
+       submission.title=assignment.title;
+       submission.marks=assignment.marks;
+
+      
+      }
+      // console.log(result);
       res.send(result);
     })
+    app.patch('/submissions/:id', async (req, res) => {
+      const id = req.params.id;
+      const submission = req.body;
+      
+      const query = { _id: new ObjectId(id) };
+      const updateDoc = {
+        $set: {
+         ...submission
+        },
+      };
+     
+      const result = await submissionCollection.updateOne(query, updateDoc);
+      res.send(result);
+    });
+    app.delete('/submissions/:id', async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await submissionCollection.deleteOne(query);
+      res.send(result);
+    });
    
     // Send a ping to confirm a successful connection
     await client.db('admin').command({ ping: 1 });
