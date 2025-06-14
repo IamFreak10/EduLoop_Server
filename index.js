@@ -134,7 +134,7 @@ async function run() {
       const result = await submissionCollection.findOne(query);
       res.send(result);
     })
-    app.get('/submissions', async (req, res) => {
+    app.get('/submissions', verifyFirebaseToken,async (req, res) => {
       const {status}=req.query;
       const query=status?{status}:{};
      
@@ -151,7 +151,7 @@ async function run() {
       // console.log(result);
       res.send(result);
     })
-    app.patch('/submissions/:id', async (req, res) => {
+    app.patch('/submissions/:id',verifyFirebaseToken, async (req, res) => {
       const id = req.params.id;
       const submission = req.body;
       
