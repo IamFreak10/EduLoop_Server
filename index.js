@@ -81,7 +81,23 @@ async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
     await client.connect();
-    
+    const assignmentCollection = client.db('eduloop').collection('assignment');
+    const submissionCollection = client.db('eduloop').collection('submission');
+
+    // Assigenment Related APi
+    // Create Assignment
+     app.post('/assignments', async (req, res) => {
+      const assignment = req.body;
+     
+      const result = await assignmentCollection.insertOne(assignment);
+      res.send(result);
+     
+    });
+    app.get('/assignments', async (req, res) => {
+      const result = await assignmentCollection.find().toArray();
+      res.send(result);
+    });
+   
     // Send a ping to confirm a successful connection
     await client.db('admin').command({ ping: 1 });
     console.log(
