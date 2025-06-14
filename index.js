@@ -116,6 +116,25 @@ async function run() {
       const result = await assignmentCollection.updateOne(query, updateDoc);
       res.send(result);
     });
+    app.delete('/assignments/:id', async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await assignmentCollection.deleteOne(query);
+      res.send(result);
+    });
+// Submison Rerlated Api
+    app.post('/submissions', async (req, res) => {
+      const submission = req.body;
+      const result = await submissionCollection.insertOne(submission);
+      res.send(result);
+    })
+    app.get('/submissions',verifyFirebaseToken, async (req, res) => {
+      const {status}=req.query;
+      const query=status?{status}:{};
+     
+      const result = await submissionCollection.find(query).toArray();
+      res.send(result);
+    })
    
     // Send a ping to confirm a successful connection
     await client.db('admin').command({ ping: 1 });
