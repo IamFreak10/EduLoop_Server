@@ -51,7 +51,7 @@ const verifyFirebaseToken = async (req, res, next) => {
   try {
     const decoded = await admin.auth().verifyIdToken(token);
     req.decoded = decoded;
-    // console.log('decoded token', decoded);
+    console.log('decoded token', decoded);
     next();
   } catch (error) {
     return res.status(401).send({ error: 'Unauthorized Access' });
@@ -195,12 +195,12 @@ async function run() {
       const result = await submissionCollection.updateOne(query, updateDoc);
       res.send(result);
     });
-    app.delete('/submissions/:id', async (req, res) => {
-      const id = req.params.id;
-      const query = { _id: new ObjectId(id) };
-      const result = await submissionCollection.deleteOne(query);
-      res.send(result);
-    });
+    // app.delete('/submissions/:id', async (req, res) => {
+    //   const id = req.params.id;
+    //   const query = { _id: new ObjectId(id) };
+    //   const result = await submissionCollection.deleteOne(query);
+    //   res.send(result);
+    // });
 
     // Send a ping to confirm a successful connection
     await client.db('admin').command({ ping: 1 });
