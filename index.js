@@ -60,10 +60,11 @@ const verifyFirebaseToken = async (req, res, next) => {
 const verifyTokenEmail = (req, res, next) => {
   const requestedEmail = req.query.email;
   const tokenEmail = req.decoded.email;
+  console.log(tokenEmail, requestedEmail);
 
-  if (!tokenEmail || tokenEmail !== requestedEmail) {
-    return res.status(403).send({ error: 'Forbidden Access: Email mismatch' });
-  }
+  // if (!tokenEmail || tokenEmail !== requestedEmail) {
+  //   return res.status(403).send({ error: 'Forbidden Access: Email mismatch' });
+  // }
 
   next();
 };
@@ -143,23 +144,9 @@ async function run() {
       verifyTokenEmail,
       async (req, res) => {
         const { status } = req.query;
-        const { email } = req.query;
+      
         if (status) {
           const query = { status };
-
-          const result = await submissionCollection.find(query).toArray();
-          for (const submission of result) {
-            const assignmentID = submission.assignmentID;
-            const assignmentQuery = { _id: new ObjectId(assignmentID) };
-            const assignment = await assignmentCollection.findOne(
-              assignmentQuery
-            );
-            submission.title = assignment.title;
-            submission.marks = assignment.marks;
-          }
-          res.send(result);
-        } else if (email) {
-          const query = { submitedByEmail: email };
 
           const result = await submissionCollection.find(query).toArray();
           for (const submission of result) {
@@ -180,6 +167,24 @@ async function run() {
         // console.log(result);
       }
     );
+    app.get('/myattemptassignments', verifyFirebaseToken,verifyTokenEmail, async (req, res) => {
+        const email = req.decoded.email;
+        if (email) {
+        const query = { submitedByEmail: email };
+
+        const result = await submissionCollection.find(query).toArray();
+        for (const submission of result) {
+          const assignmentID = submission.assignmentID;
+          const assignmentQuery = { _id: new ObjectId(assignmentID) };
+          const assignment = await assignmentCollection.findOne(
+            assignmentQuery
+          );
+          submission.title = assignment.title;
+          submission.marks = assignment.marks;
+        }
+        res.send(result);
+      }
+    })
 
     app.patch('/submissions/:id', verifyFirebaseToken, async (req, res) => {
       const id = req.params.id;
