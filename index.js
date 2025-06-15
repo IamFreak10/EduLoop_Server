@@ -51,16 +51,20 @@ const verifyFirebaseToken = async (req, res, next) => {
   try {
     const decoded = await admin.auth().verifyIdToken(token);
     req.decoded = decoded;
-    console.log('decoded token', decoded);
+    // console.log('decoded token', decoded);
     next();
   } catch (error) {
     return res.status(401).send({ error: 'Unauthorized Access' });
   }
 };
 const verifyTokenEmail = (req, res, next) => {
-  if (!req.decoded.email) {
-    return res.status(403).send({ error: 'Forbidden Access' });
+  const requestedEmail = req.query.email;
+  const tokenEmail = req.decoded.email;
+
+  if (!tokenEmail || tokenEmail !== requestedEmail) {
+    return res.status(403).send({ error: 'Forbidden Access: Email mismatch' });
   }
+
   next();
 };
 // MongoDB
@@ -86,12 +90,11 @@ async function run() {
 
     // Assigenment Related APi
     // Create Assignment
-     app.post('/assignments', async (req, res) => {
+    app.post('/assignments', async (req, res) => {
       const assignment = req.body;
-     
+
       const result = await assignmentCollection.insertOne(assignment);
       res.send(result);
-     
     });
     app.get('/assignments', async (req, res) => {
       const result = await assignmentCollection.find().toArray();
@@ -106,11 +109,11 @@ async function run() {
     app.patch('/assignments/:id', async (req, res) => {
       const id = req.params.id;
       const assignment = req.body;
-      
+
       const query = { _id: new ObjectId(id) };
       const updateDoc = {
         $set: {
-         ...assignment
+          ...assignment,
         },
       };
       const result = await assignmentCollection.updateOne(query, updateDoc);
@@ -122,46 +125,73 @@ async function run() {
       const result = await assignmentCollection.deleteOne(query);
       res.send(result);
     });
-// Submison Rerlated Api
+    // Submison Rerlated Api
     app.post('/submissions', async (req, res) => {
       const submission = req.body;
       const result = await submissionCollection.insertOne(submission);
       res.send(result);
-    })
+    });
     app.get('/submissions/:id', async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
       const result = await submissionCollection.findOne(query);
       res.send(result);
-    })
-    app.get('/submissions', verifyFirebaseToken,async (req, res) => {
-      const {status}=req.query;
-      const query=status?{status}:{};
-     
-      const result = await submissionCollection.find(query).toArray();
-      for(const submission of result){
-        const assignmentID=submission.assignmentID;
-       const assignmentQuery={_id:new ObjectId(assignmentID)};
-       const assignment=await assignmentCollection.findOne(assignmentQuery);
-       submission.title=assignment.title;
-       submission.marks=assignment.marks;
+    });
+    app.get(
+      '/submissions',
+      verifyFirebaseToken,
+      verifyTokenEmail,
+      async (req, res) => {
+        const { status } = req.query;
+        const { email } = req.query;
+        if (status) {
+          const query = { status };
 
-      
+          const result = await submissionCollection.find(query).toArray();
+          for (const submission of result) {
+            const assignmentID = submission.assignmentID;
+            const assignmentQuery = { _id: new ObjectId(assignmentID) };
+            const assignment = await assignmentCollection.findOne(
+              assignmentQuery
+            );
+            submission.title = assignment.title;
+            submission.marks = assignment.marks;
+          }
+          res.send(result);
+        } else if (email) {
+          const query = { submitedByEmail: email };
+
+          const result = await submissionCollection.find(query).toArray();
+          for (const submission of result) {
+            const assignmentID = submission.assignmentID;
+            const assignmentQuery = { _id: new ObjectId(assignmentID) };
+            const assignment = await assignmentCollection.findOne(
+              assignmentQuery
+            );
+            submission.title = assignment.title;
+            submission.marks = assignment.marks;
+          }
+          res.send(result);
+        } else {
+          const result = await submissionCollection.find().toArray();
+          res.send(result);
+        }
+
+        // console.log(result);
       }
-      // console.log(result);
-      res.send(result);
-    })
-    app.patch('/submissions/:id',verifyFirebaseToken, async (req, res) => {
+    );
+
+    app.patch('/submissions/:id', verifyFirebaseToken, async (req, res) => {
       const id = req.params.id;
       const submission = req.body;
-      
+
       const query = { _id: new ObjectId(id) };
       const updateDoc = {
         $set: {
-         ...submission
+          ...submission,
         },
       };
-     
+
       const result = await submissionCollection.updateOne(query, updateDoc);
       res.send(result);
     });
@@ -171,7 +201,7 @@ async function run() {
       const result = await submissionCollection.deleteOne(query);
       res.send(result);
     });
-   
+
     // Send a ping to confirm a successful connection
     await client.db('admin').command({ ping: 1 });
     console.log(
