@@ -190,15 +190,15 @@ async function run() {
       const submission = req.body;
       const tokenEmail = req.decoded.email;
       console.log(tokenEmail);
-      
-    
 
       const query = { _id: new ObjectId(id) };
-      const submissonField=await submissionCollection.findOne(query);
+      const submissonField = await submissionCollection.findOne(query);
       console.log(submissonField.submitedByEmail);
 
-      if(submissonField.submitedByEmail===tokenEmail){
-        return res.status(403).send({ error: 'Forbidden Access: Email mismatch' });
+      if (submissonField.submitedByEmail === tokenEmail) {
+        return res
+          .status(403)
+          .send({ error: 'Forbidden Access: Email mismatch' });
       }
       const updateDoc = {
         $set: {
@@ -207,6 +207,33 @@ async function run() {
       };
       const result = await submissionCollection.updateOne(query, updateDoc);
       res.send(result);
+    });
+    app.get('/stats', async (req, res) => {
+      try {
+        const totalAssignments = await assignmentCollection.countDocuments();
+        const totalSubmissions = await submissionCollection.countDocuments();
+        const totalMarked = await submissionCollection.countDocuments({
+          Obtainedmarks: { $exists: true, $ne: '' },
+        });
+        const totalPending = await submissionCollection.countDocuments({
+          $or: [{ Obtainedmarks: { $exists: false } }, { Obtainedmarks: '' }],
+        });
+
+        // List users from Firebase Admin (max 1000)
+        const userList = await admin.auth().listUsers(1000);
+        const totalUsers = userList.users.length;
+
+        res.send({
+          totalAssignments,
+          totalSubmissions,
+          totalMarked,
+          totalPending,
+          totalUsers,
+        });
+      } catch (error) {
+        console.error(error);
+        res.status(500).send({ error: 'Failed to fetch statistics' });
+      }
     });
 
     // Send a ping to confirm a successful connection
